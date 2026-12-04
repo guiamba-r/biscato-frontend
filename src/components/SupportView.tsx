@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Bot, Headset, Send, ShieldCheck } from 'lucide-react';
 import type { ApiAuthUser } from '../api/types';
 
@@ -16,7 +16,6 @@ interface SupportViewProps {
   user: ApiAuthUser | null;
 }
 
-const SUPPORT_STORAGE_PREFIX = 'biscato:support-history:v1:';
 const FAQ_ANSWERS: Array<{ keywords: string[]; answer: string }> = [
   {
     keywords: ['pedido', 'orçamento', 'orcamento', 'proposta'],
@@ -42,22 +41,6 @@ const QUICK_QUESTIONS = [
   'Como contacto um prestador?',
 ];
 
-function readSupportHistory(storageKey: string): SupportMessage[] {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]');
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((message): message is SupportMessage =>
-      typeof message?.id === 'string' &&
-      ['client', 'team', 'bot', 'system'].includes(message?.sender) &&
-      typeof message?.senderName === 'string' &&
-      typeof message?.text === 'string' &&
-      typeof message?.timestamp === 'string',
-    );
-  } catch {
-    return [];
-  }
-}
-
 function automaticAnswer(question: string): string {
   const normalized = question.toLocaleLowerCase('pt-MZ');
   const match = FAQ_ANSWERS.find((item) => item.keywords.some((keyword) => normalized.includes(keyword)));
@@ -69,19 +52,9 @@ function timeLabel(): string {
 }
 
 export function SupportView({ user }: SupportViewProps) {
-  const accountKey = user?.id ?? 'guest';
-  const storageKey = `${SUPPORT_STORAGE_PREFIX}${accountKey}`;
   const [mode, setMode] = useState<'assistant' | 'team'>('assistant');
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState<SupportMessage[]>(() => readSupportHistory(storageKey));
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(messages));
-    } catch {
-      // Keep the current conversation in memory if browser storage is unavailable.
-    }
-  }, [storageKey, messages]);
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
 
   const appendMessages = (nextMessages: SupportMessage[]) => {
     setMessages((previous) => [...previous, ...nextMessages]);
@@ -111,7 +84,7 @@ export function SupportView({ user }: SupportViewProps) {
           sender: 'system',
           senderName: 'Biscato',
           text: user
-            ? 'A mensagem foi guardada neste histórico. A ligação a um atendente humano será activada quando a plataforma tiver o serviço de mensagens de suporte.'
+            ? 'A mensagem não foi enviada à equipa. A ligação a um atendente humano será activada quando a plataforma tiver o serviço de mensagens de suporte.'
             : 'Para falar com a equipa, entre na sua conta. Esta conversa automática continua disponível sem sessão.',
           timestamp: time,
         };
@@ -124,7 +97,7 @@ export function SupportView({ user }: SupportViewProps) {
       <header className="editorial-rule pt-6">
         <p className="section-kicker mb-3">Centro de ajuda Biscato</p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#162820]">Como podemos ajudar?</h1>
-        <p className="mt-2 max-w-2xl text-sm sm:text-base text-[#52635D]">Consulte o assistente automático ou deixe uma mensagem para a equipa. O histórico fica guardado neste navegador.</p>
+        <p className="mt-2 max-w-2xl text-sm sm:text-base text-[#52635D]">Consulte o assistente automático ou deixe uma mensagem para a equipa. A conversa fica visível enquanto esta página estiver aberta.</p>
       </header>
 
       <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
@@ -147,7 +120,7 @@ export function SupportView({ user }: SupportViewProps) {
 
           {mode === 'team' && (
             <p className="border-b border-[#E1E7E4] bg-[#FFF8EA] px-4 py-3 text-xs leading-relaxed text-[#6B4811] sm:px-5">
-              Protótipo frontend: as mensagens ficam guardadas neste navegador, mas ainda não são entregues à equipa sem uma API de suporte.
+              Protótipo frontend: as mensagens não são guardadas nem entregues à equipa enquanto não existir uma API de suporte.
             </p>
           )}
 
@@ -155,7 +128,7 @@ export function SupportView({ user }: SupportViewProps) {
             {messages.length === 0 ? (
               <div className="m-auto max-w-md py-8 text-center">
                 <p className="font-display text-lg font-bold text-[#10201B]">{mode === 'assistant' ? 'Pergunte ao assistente' : 'Escreva para a equipa'}</p>
-                <p className="mt-1 text-sm text-[#52635D]">{mode === 'assistant' ? 'Pode escolher uma dúvida comum ou escrever a sua pergunta.' : 'Descreva o assunto. A conversa ficará no histórico desta conta neste navegador.'}</p>
+                <p className="mt-1 text-sm text-[#52635D]">{mode === 'assistant' ? 'Pode escolher uma dúvida comum ou escrever a sua pergunta.' : 'Descreva o assunto. A conversa desaparece quando fechar ou recarregar a página.'}</p>
               </div>
             ) : messages.map((message) => {
               const isClient = message.sender === 'client';
@@ -189,7 +162,7 @@ export function SupportView({ user }: SupportViewProps) {
           <ul className="mt-4 space-y-3 text-sm text-[#52635D]">
             <li><strong className="block text-[#10201B]">Pedidos e propostas</strong>Publique o que precisa e compare as propostas recebidas.</li>
             <li><strong className="block text-[#10201B]">Pagamento protegido</strong>Use a custódia e confirme o trabalho antes da libertação.</li>
-            <li><strong className="block text-[#10201B]">Histórico</strong>As conversas deste protótipo são guardadas por conta neste navegador.</li>
+            <li><strong className="block text-[#10201B]">Histórico</strong>As conversas deste protótipo não são guardadas.</li>
           </ul>
         </aside>
       </section>

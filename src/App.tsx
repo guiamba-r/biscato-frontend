@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthView } from './components/AuthView';
 import { AdminBackofficeView } from './components/AdminBackofficeView';
 import { BusinessModelView } from './components/BusinessModelView';
@@ -19,12 +19,7 @@ import { ProfileView } from './components/ProfileView';
 import { SupportView } from './components/SupportView';
 import { ProviderProfileModal } from './components/ProviderProfileModal';
 import { ProviderServicesView } from './components/ProviderServicesView';
-import {
-  INITIAL_ESCROW,
-  INITIAL_PROVIDERS,
-  INITIAL_PROPOSALS,
-  INITIAL_REQUESTS,
-} from './data/biscatoData';
+import { INITIAL_ESCROW, INITIAL_PROVIDERS } from './data/biscatoData';
 import { getErrorMessage } from './api/client';
 import { proposalsApi, providersApi, requestsApi } from './api/endpoints';
 import { mapProposal, mapProviderDetail, mapRequests } from './api/mappers';
@@ -36,13 +31,11 @@ import type {
   ChatMessage,
   ClientPlanState,
   EscrowTransaction,
-  GeoCoordinates,
   PaymentMethodId,
   Proposal,
   ProviderProfile,
   ProviderServiceListing,
   ProviderSubscriptionState,
-  ProvinceName,
   ServiceCategoryId,
   ServiceRequest,
   UserRole,
@@ -52,20 +45,8 @@ import type { CreateRequestBody } from './api/types';
 
 type DataStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-const DEMO_STATE_KEY = 'biscato:frontend-demo:v1';
-const PUBLISHED_SERVICES_KEY = 'biscato:published-services:v1';
-const CHAT_CONVERSATIONS_KEY = 'biscato:chat-conversations:v1';
-const SUPPORT_HISTORY_PREFIX = 'biscato:support-history:v1:';
 const ADMIN_PORTAL_HASH = '#/operacoes-biscato-7f3c';
 type QuoteProvider = Pick<ProviderProfile, 'id' | 'name' | 'category'>;
-
-interface PersistedDemoState {
-  demoProviders: ProviderProfile[];
-  selectedRequestId: string;
-  escrow: EscrowTransaction;
-  clientPlan: ClientPlanState;
-  providerSubState: ProviderSubscriptionState;
-}
 
 interface AdminSupportThread {
   accountId: string;
@@ -76,99 +57,12 @@ function isAdminPortalRoute(): boolean {
   return window.location.hash === ADMIN_PORTAL_HASH;
 }
 
-function readSupportThreads(): AdminSupportThread[] {
-  try {
-    return Object.keys(window.localStorage)
-      .filter((key) => key.startsWith(SUPPORT_HISTORY_PREFIX))
-      .flatMap((key) => {
-        const accountId = key.slice(SUPPORT_HISTORY_PREFIX.length);
-        const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]');
-        if (!Array.isArray(parsed)) return [];
-        const messages = parsed.filter((message): message is AdminSupportThread['messages'][number] =>
-          typeof message?.id === 'string' && typeof message?.senderName === 'string' &&
-          typeof message?.text === 'string' && typeof message?.timestamp === 'string',
-        );
-        return messages.length ? [{ accountId, messages }] : [];
-      });
-  } catch {
-    return [];
-  }
-}
-
-function readDemoState(): Partial<PersistedDemoState> {
-  try {
-    const saved = window.localStorage.getItem(DEMO_STATE_KEY);
-    return saved ? JSON.parse(saved) as Partial<PersistedDemoState> : {};
-  } catch {
-    return {};
-  }
-}
-
-function readPublishedServices(): ProviderServiceListing[] {
-  try {
-    const saved = window.localStorage.getItem(PUBLISHED_SERVICES_KEY);
-    if (!saved) return [];
-    const parsed: unknown = JSON.parse(saved);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((service): service is ProviderServiceListing =>
-      typeof service?.id === 'string' &&
-      typeof service?.providerId === 'string' &&
-      typeof service?.providerName === 'string' &&
-      typeof service?.title === 'string' &&
-      typeof service?.priceMT === 'number' &&
-      (service?.status === 'active' || service?.status === 'paused'),
-    );
-  } catch {
-    return [];
-  }
-}
-
-function readChatConversations(): ChatConversation[] {
-  try {
-    const saved = window.localStorage.getItem(CHAT_CONVERSATIONS_KEY);
-    if (!saved) return [];
-    const parsed: unknown = JSON.parse(saved);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((conversation): conversation is ChatConversation =>
-      typeof conversation?.id === 'string' &&
-      typeof conversation?.requestId === 'string' &&
-      typeof conversation?.requestTitle === 'string' &&
-      typeof conversation?.clientId === 'string' &&
-      typeof conversation?.clientName === 'string' &&
-      typeof conversation?.providerId === 'string' &&
-      typeof conversation?.providerName === 'string' &&
-      typeof conversation?.updatedAt === 'string' &&
-      Array.isArray(conversation?.messages) &&
-      conversation.messages.every((message: ChatMessage) =>
-        typeof message?.id === 'string' &&
-        (message?.sender === 'system' || message?.sender === 'client' || message?.sender === 'provider') &&
-        typeof message?.senderName === 'string' &&
-        typeof message?.text === 'string' &&
-        typeof message?.timestamp === 'string',
-      ),
-    );
-  } catch {
-    return [];
-  }
-}
-
 function providerIsOperational(provider: ProviderProfile): boolean {
   return provider.biVerified && provider.subscriptionState !== 'suspended';
 }
 
-function distanceBetweenKm(origin: GeoCoordinates, destination: GeoCoordinates): number {
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const latitudeDelta = toRadians(destination.latitude - origin.latitude);
-  const longitudeDelta = toRadians(destination.longitude - origin.longitude);
-  const originLatitude = toRadians(origin.latitude);
-  const destinationLatitude = toRadians(destination.latitude);
-  const haversine = Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(originLatitude) * Math.cos(destinationLatitude) * Math.sin(longitudeDelta / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
-}
-
 export default function App() {
-  const { user, logout, isDemoSession, updateUserProfile } = useSession();
+  const { user, logout, updateUserProfile } = useSession();
   const {
     providers,
     setProviders,
@@ -176,26 +70,17 @@ export default function App() {
     error: providersError,
   } = useProviders();
 
-  const [savedDemoState] = useState(readDemoState);
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [isAdminPortal, setIsAdminPortal] = useState(isAdminPortalRoute);
   const [userRole, setUserRole] = useState<UserRole>('client');
   const [authInitialRole, setAuthInitialRole] = useState<UserRole>('client');
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
-  const [clientPlan, setClientPlan] = useState<ClientPlanState>(savedDemoState.clientPlan ?? 'free_trial_30d');
-  const [providerSubState, setProviderSubState] = useState<ProviderSubscriptionState>(savedDemoState.providerSubState ?? 'active');
-  const [demoProviders, setDemoProviders] = useState<ProviderProfile[]>(savedDemoState.demoProviders ?? INITIAL_PROVIDERS);
-  const [demoRequests, setDemoRequests] = useState<ServiceRequest[]>(() => INITIAL_REQUESTS.map((request) => ({
-    ...request,
-    clientId: 'demo-client',
-  })));
-  const [demoProposals, setDemoProposals] = useState<Proposal[]>(INITIAL_PROPOSALS);
-  const [publishedServices, setPublishedServices] = useState<ProviderServiceListing[]>(readPublishedServices);
-  const [conversations, setConversations] = useState<ChatConversation[]>(readChatConversations);
+  const [clientPlan, setClientPlan] = useState<ClientPlanState>('free_trial_30d');
+  const [providerSubState, setProviderSubState] = useState<ProviderSubscriptionState>('active');
+  const [publishedServices, setPublishedServices] = useState<ProviderServiceListing[]>([]);
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState('');
   const [providerAccountProfile, setProviderAccountProfile] = useState<ProviderProfile | null>(null);
-  const [clientCoordinates, setClientCoordinates] = useState<GeoCoordinates | null>(null);
-  const [locationError, setLocationError] = useState<string | null>(null);
 
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [requestsStatus, setRequestsStatus] = useState<DataStatus>('idle');
@@ -207,8 +92,8 @@ export default function App() {
   const [proposalsReloadKey, setProposalsReloadKey] = useState(0);
   const [providerProposedRequestIds, setProviderProposedRequestIds] = useState<string[]>([]);
   const [requestsReloadKey, setRequestsReloadKey] = useState(0);
-  const [selectedRequestId, setSelectedRequestId] = useState<string>(savedDemoState.selectedRequestId ?? '');
-  const [escrow, setEscrow] = useState<EscrowTransaction>(savedDemoState.escrow ?? INITIAL_ESCROW);
+  const [selectedRequestId, setSelectedRequestId] = useState<string>('');
+  const [escrow, setEscrow] = useState<EscrowTransaction>(INITIAL_ESCROW);
 
   const [profileModalProvider, setProfileModalProvider] = useState<ProviderProfile | null>(null);
   const [isNewRequestOpen, setIsNewRequestOpen] = useState(false);
@@ -242,87 +127,20 @@ export default function App() {
     notify('Esta conta não tem autorização para o portal de operação.');
   }, [isAdminPortal, user?.id, user?.role]);
 
-  useEffect(() => {
-    try {
-      const state: PersistedDemoState = {
-        demoProviders, selectedRequestId, escrow, clientPlan, providerSubState,
-      };
-      window.localStorage.setItem(DEMO_STATE_KEY, JSON.stringify(state));
-    } catch {
-      // The demo remains usable when browser storage is unavailable.
-    }
-  }, [demoProviders, selectedRequestId, escrow, clientPlan, providerSubState]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(PUBLISHED_SERVICES_KEY, JSON.stringify(publishedServices));
-    } catch {
-      // Keep the current session usable when browser storage is unavailable.
-    }
-  }, [publishedServices]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(CHAT_CONVERSATIONS_KEY, JSON.stringify(conversations));
-    } catch {
-      // Keep messages available in memory if browser storage is unavailable.
-    }
-  }, [conversations]);
-
-  useEffect(() => {
-    const syncConversations = (event: StorageEvent) => {
-      if (event.key === CHAT_CONVERSATIONS_KEY) setConversations(readChatConversations());
-    };
-    window.addEventListener('storage', syncConversations);
-    return () => window.removeEventListener('storage', syncConversations);
-  }, []);
-
   const updateProviderData = (
     updater: (current: ProviderProfile[]) => ProviderProfile[],
   ) => {
     setProviders(updater);
-    setDemoProviders(updater);
   };
 
-  const providersWithMockData = useMemo(
-    () => [...providers, ...demoProviders],
-    [providers, demoProviders],
-  );
-
-  const supportThreads = useMemo(() => readSupportThreads(), [activeTab, isAdminPortal]);
-  const adminProviders = useMemo(
-    () => Array.from(new Map(providersWithMockData.map((provider) => [provider.id, provider])).values()),
-    [providersWithMockData],
-  );
-  const adminRequests = requests.length > 0 ? requests : demoRequests;
+  const supportThreads: AdminSupportThread[] = [];
 
   useEffect(() => {
     if (user) setUserRole(user.role === 'provider' ? 'provider' : 'client');
   }, [user]);
 
   useEffect(() => {
-    setClientCoordinates(null);
-    setLocationError(null);
-  }, [user?.id]);
-
-  const requestClientLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationError('Este navegador não disponibiliza a localização.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setClientCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
-        setLocationError(null);
-        notify('Localização activa. A lista considera prestadores disponíveis até 10 km.');
-      },
-      () => setLocationError('Não foi possível obter a localização. Autorize o acesso ou tente novamente.'),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    );
-  };
-
-  useEffect(() => {
-    if (!user || user.role !== 'provider' || isDemoSession) {
+    if (!user || user.role !== 'provider') {
       setProviderAccountProfile(null);
       return;
     }
@@ -331,7 +149,7 @@ export default function App() {
       .then((profile) => setProviderAccountProfile(mapProviderDetail(profile)))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [user?.id, user?.role, isDemoSession]);
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     if (user || !['opportunities', 'proposals', 'messages', 'profile', 'escrow', 'business'].includes(activeTab)) return;
@@ -358,21 +176,6 @@ export default function App() {
         setRequestsStatus('idle');
         setProposalsStatus('idle');
       }
-      return;
-    }
-
-    if (isDemoSession) {
-      const visibleRequests = user.role === 'provider'
-        ? demoRequests.filter((request) => request.status === 'open')
-        : demoRequests.filter((request) => request.clientId === user.id);
-      setRequests(visibleRequests);
-      setProviderProposedRequestIds(user.role === 'provider' && user.providerId
-        ? demoProposals
-          .filter((proposal) => proposal.providerId === user.providerId)
-          .map((proposal) => proposal.requestId)
-        : []);
-      setRequestsError(null);
-      setRequestsStatus('ready');
       return;
     }
 
@@ -424,7 +227,7 @@ export default function App() {
       window.removeEventListener('focus', refreshOnFocus);
       if (interval !== undefined) window.clearInterval(interval);
     };
-  }, [user?.id, user?.role, user?.providerId, activeTab, requestsReloadKey, isDemoSession, demoRequests, demoProposals]);
+  }, [user?.id, user?.role, user?.providerId, activeTab, requestsReloadKey]);
 
   useEffect(() => {
     if (!user || user.role !== 'client' || activeTab !== 'proposals' || requestsStatus !== 'ready') return;
@@ -441,18 +244,6 @@ export default function App() {
       ? selectedRequestId
       : requests[0].id;
     if (activeRequestId !== selectedRequestId) setSelectedRequestId(activeRequestId);
-
-    if (isDemoSession) {
-      const requestProposals = demoProposals.filter((proposal) => proposal.requestId === activeRequestId);
-      setProposals(requestProposals);
-      setProposalProviders(requestProposals.flatMap((proposal) => {
-        const provider = providersWithMockData.find((item) => item.id === proposal.providerId);
-        return provider ? [provider] : [];
-      }));
-      setProposalsError(null);
-      setProposalsStatus('ready');
-      return;
-    }
 
     const controller = new AbortController();
     let isCurrent = true;
@@ -482,7 +273,7 @@ export default function App() {
       window.removeEventListener('focus', refreshOnFocus);
       window.clearInterval(interval);
     };
-  }, [user?.id, user?.role, activeTab, requestsStatus, selectedRequestId, requests, proposalsReloadKey, isDemoSession, demoProposals, providersWithMockData]);
+  }, [user?.id, user?.role, activeTab, requestsStatus, selectedRequestId, requests, proposalsReloadKey]);
 
   const handleAuthenticated = (authenticatedUser: ApiAuthUser) => {
     if (pendingRequest) {
@@ -498,12 +289,6 @@ export default function App() {
       setIsNewRequestOpen(true);
       setActiveTab('explore');
       notify('Sessão iniciada. Complete os dados do seu pedido de orçamento.');
-      return;
-    }
-    if (authenticatedUser.id.startsWith('demo-')) {
-      setPendingTab(null);
-      setActiveTab(authenticatedUser.role === 'provider' ? 'opportunities' : 'proposals');
-      notify('Sessão de demonstração iniciada. Os dados são fictícios e ficam neste navegador.');
       return;
     }
     const destination = pendingTab;
@@ -548,15 +333,6 @@ export default function App() {
       notify('Pedir orçamento está disponível apenas para contas de cliente.');
       return;
     }
-    if (!clientCoordinates && !isDemoSession) {
-      setActiveTab('explore');
-      notify('Partilhe a localização no início para ver e pedir serviços num raio de até 10 km.');
-      return;
-    }
-    if (provider && !isDemoSession && !publicProviders.some((item) => item.id === provider.id)) {
-      notify('Este prestador não tem localização confirmada dentro do raio de 10 km.');
-      return;
-    }
     setNewRequestCategory(category);
     setTargetProvider(provider ?? null);
     setIsNewRequestOpen(true);
@@ -583,7 +359,7 @@ export default function App() {
       status: 'active',
     };
     setPublishedServices((previous) => [service, ...previous]);
-    notify('Serviço publicado e disponível na vitrine dos clientes neste navegador.');
+    notify('Serviço publicado nesta sessão. Ainda não é guardado na API.');
     return true;
   };
 
@@ -689,7 +465,7 @@ export default function App() {
 
   const handleSaveAccountProfile = (fullName: string, phone: string) => {
     updateUserProfile({ fullName, phone: phone || null });
-    notify('Dados da conta guardados neste navegador.');
+    notify('Dados da conta actualizados nesta sessão.');
   };
 
   const handleSaveProviderProfile = async (
@@ -700,12 +476,10 @@ export default function App() {
       return false;
     }
     try {
-      const updatedProvider = isDemoSession
-        ? { ...currentProvider, ...updates, category: updates.category as ProviderProfile['category'], province: updates.province as ProvinceName }
-        : mapProviderDetail(await providersApi.updateMe(updates));
+      const updatedProvider = mapProviderDetail(await providersApi.updateMe(updates));
       setProviderAccountProfile(updatedProvider);
       updateProviderData((previous) => previous.map((provider) => provider.id === updatedProvider.id ? updatedProvider : provider));
-      notify(isDemoSession ? 'Perfil profissional actualizado neste navegador.' : 'Perfil profissional actualizado.');
+      notify('Perfil profissional actualizado.');
       return true;
     } catch (caught) {
       notify(getErrorMessage(caught));
@@ -729,37 +503,6 @@ export default function App() {
       setIsNewRequestOpen(false);
       notify('Só uma conta de cliente pode publicar um pedido.');
       return false;
-    }
-    if (!clientCoordinates && !isDemoSession) {
-      notify('A localização é necessária para limitar o pedido a 10 km.');
-      return false;
-    }
-    if (targetProvider && !isDemoSession && !publicProviders.some((provider) => provider.id === targetProvider.id)) {
-      notify('O prestador seleccionado não está confirmado no raio de 10 km.');
-      return false;
-    }
-    if (isDemoSession) {
-      const demoRequest: ServiceRequest = {
-        ...payload,
-        id: `demo-request-${Date.now()}`,
-        clientId: user.id,
-        status: 'open',
-        distanceKm: null,
-        publishedLabel: 'Publicado agora',
-        clientVerified: true,
-        proposalsCount: 0,
-      };
-      setDemoRequests((previous) => [demoRequest, ...previous]);
-      setRequests((previous) => [demoRequest, ...previous]);
-      setRequestsStatus('ready');
-      setRequestsError(null);
-      setSelectedRequestId(demoRequest.id);
-      setProposals([]);
-      setProposalProviders([]);
-      setProposalsStatus('ready');
-      setActiveTab('proposals');
-      notify('Pedido de demonstração publicado. O prestador demo já pode propor um orçamento.');
-      return true;
     }
     const body: CreateRequestBody = {
       title: payload.title,
@@ -829,30 +572,6 @@ export default function App() {
     if (!Number.isFinite(priceMT) || priceMT < 200 || !Number.isInteger(deadlineDays) || deadlineDays < 1 || deadlineDays > 60 || !note.trim() || note.trim().length > 1000) {
       notify('Indique um preço a partir de 200 MT, prazo de 1 a 60 dias e condições até 1000 caracteres.');
       return false;
-    }
-
-    if (isDemoSession) {
-      const demoProposal: Proposal = {
-        id: `demo-proposal-${Date.now()}`,
-        requestId,
-        providerId: user.providerId,
-        priceMT,
-        deadlineDays,
-        note: note.trim(),
-        isBestMatch: false,
-        createdAt: 'Agora',
-      };
-      setDemoProposals((previous) => [...previous, demoProposal]);
-      setProposalProviders((previous) => [currentProvider, ...previous.filter((provider) => provider.id !== currentProvider.id)]);
-      setProposals((previous) => [...previous, demoProposal]);
-      setProviderProposedRequestIds((previous) => previous.includes(requestId) ? previous : [...previous, requestId]);
-      const updateRequestCount = (items: ServiceRequest[]) => items.map((item) =>
-        item.id === requestId ? { ...item, proposalsCount: (item.proposalsCount ?? 0) + 1 } : item,
-      );
-      setRequests(updateRequestCount);
-      setDemoRequests(updateRequestCount);
-      notify('Proposta de demonstração enviada ao cliente.');
-      return true;
     }
 
     try {
@@ -1166,11 +885,11 @@ export default function App() {
   };
 
   const escrowProvider =
-    providersWithMockData.find((p) => p.id === escrow.providerId) ?? INITIAL_PROVIDERS[0];
+    [...providers, ...proposalProviders, ...INITIAL_PROVIDERS].find((p) => p.id === escrow.providerId) ?? INITIAL_PROVIDERS[0];
   const currentProvider = user?.role === 'provider' && user.providerId
     ? (providerAccountProfile?.id === user.providerId
       ? providerAccountProfile
-      : providersWithMockData.find((provider) => provider.id === user.providerId) ?? null)
+      : providers.find((provider) => provider.id === user.providerId) ?? null)
     : null;
 
   const ownsRequest = (request: ServiceRequest, account: ApiAuthUser) =>
@@ -1191,7 +910,7 @@ export default function App() {
     if (tab === 'messages' || tab === 'profile') return account.role === 'client' || account.role === 'provider';
     if (tab === 'opportunities') {
       const profile = account.providerId
-        ? providersWithMockData.find((provider) => provider.id === account.providerId)
+        ? providers.find((provider) => provider.id === account.providerId)
         : undefined;
       return account.role === 'provider' && !!profile && providerIsOperational(profile);
     }
@@ -1229,12 +948,9 @@ export default function App() {
   };
 
   const showProvidersNotice = activeTab === 'home' || activeTab === 'explore';
-  const publicProviders = providersWithMockData.filter((provider) => {
-    if (!provider.biVerified || !providerIsOperational(provider) || provider.isAvailable === false) return false;
-    if (user?.role !== 'client' || isDemoSession) return true;
-    if (!clientCoordinates || !provider.coordinates) return false;
-    return distanceBetweenKm(clientCoordinates, provider.coordinates) <= 10;
-  });
+  const publicProviders = providers.filter((provider) =>
+    provider.biVerified && providerIsOperational(provider) && provider.isAvailable !== false,
+  );
 
   return (
     <div className="editorial-shell min-h-screen flex flex-col text-[#162820]">
@@ -1260,14 +976,6 @@ export default function App() {
       )}
 
       <main className={isAdminPortal ? 'flex-1' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-12'}>
-        {isDemoSession && user && (
-          <div className={`mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#F4C47D] bg-[#FFF8EA] px-4 py-3 text-sm text-[#6B4811] ${isAdminPortal ? 'mx-4 mt-4 sm:mx-6 lg:mx-8' : ''}`} role="status">
-            <p><strong>Modo demonstração:</strong> dados fictícios; alterações não são enviadas ao backend.</p>
-            <button type="button" onClick={handleLogout} className="self-start sm:self-auto font-semibold underline underline-offset-2 cursor-pointer">
-              Terminar sessão demo
-            </button>
-          </div>
-        )}
         {showProvidersNotice && providersStatus === 'loading' && (
           <p className="mb-4 text-xs font-medium text-[#52635D]">A carregar prestadores...</p>
         )}
@@ -1275,24 +983,6 @@ export default function App() {
           <p role="alert" className="mb-4 text-xs font-medium text-red-700 bg-red-50 rounded-lg px-3 py-2">
             {providersError}
           </p>
-        )}
-
-        {showProvidersNotice && user?.role === 'client' && !isDemoSession && (
-          <section className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#C9E3D8] bg-[#E7F3EE] p-4 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#054A38]">Prestadores disponíveis até 10 km</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#2B6655]">
-                {clientCoordinates
-                  ? `${publicProviders.length} prestador(es) com localização elegível encontrados.`
-                  : 'Partilhe a sua localização para filtrar os prestadores antes de pedir um orçamento.'}
-              </p>
-              {locationError && <p role="alert" className="mt-1 text-xs text-[#B42318]">{locationError}</p>}
-              {clientCoordinates && publicProviders.length === 0 && <p className="mt-1 text-xs text-[#6B4811]">Não há prestadores com localização confirmada neste raio. A plataforma ainda depende dos dados de localização dos perfis.</p>}
-            </div>
-            <button type="button" onClick={requestClientLocation} className="min-h-10 shrink-0 rounded-xl bg-[#066E53] px-4 text-sm font-semibold text-white hover:bg-[#055741]">
-              {clientCoordinates ? 'Actualizar localização' : 'Partilhar localização'}
-            </button>
-          </section>
         )}
 
         {activeTab === 'auth' && (
@@ -1381,7 +1071,6 @@ export default function App() {
           <ProfileView
             user={user}
             currentProvider={currentProvider}
-            isDemoSession={isDemoSession}
             onSaveAccount={handleSaveAccountProfile}
             onSaveProvider={handleSaveProviderProfile}
           />
@@ -1390,7 +1079,6 @@ export default function App() {
         {activeTab === 'opportunities' && user?.role === 'provider' && currentProvider && providerIsOperational(currentProvider) && (
           <OpportunitiesView
             requests={requests.filter((request) => request.status === 'open' && request.clientId !== user.id)}
-            demoMode={isDemoSession}
             currentProvider={currentProvider}
             proposedRequestIds={providerProposedRequestIds}
             requestsStatus={requestsStatus}
@@ -1413,7 +1101,7 @@ export default function App() {
             proposalsError={proposalsError}
             onRetryRequests={() => setRequestsReloadKey((current) => current + 1)}
             onRetryProposals={() => setProposalsReloadKey((current) => current + 1)}
-            providers={[...proposalProviders, ...providersWithMockData.filter((provider) =>
+            providers={[...proposalProviders, ...providers.filter((provider) =>
               !proposalProviders.some((proposalProvider) => proposalProvider.id === provider.id),
             )]}
             onViewProvider={(prov) => setProfileModalProvider(prov)}
@@ -1445,14 +1133,13 @@ export default function App() {
 
         {activeTab === 'business' && user?.role === 'admin' && isAdminPortal && (
           <AdminBackofficeView
-            providers={adminProviders}
-            requests={adminRequests}
+            providers={providers}
+            requests={requests}
             supportThreads={supportThreads}
             onUpdateProvider={(id, updates) => updateProviderData((previous) => previous.map((provider) => provider.id === id ? { ...provider, ...updates } : provider))}
             onRemoveProvider={(id) => updateProviderData((previous) => previous.filter((provider) => provider.id !== id))}
             onUpdateRequest={(id, status) => {
               setRequests((previous) => previous.map((request) => request.id === id ? { ...request, status } : request));
-              setDemoRequests((previous) => previous.map((request) => request.id === id ? { ...request, status } : request));
             }}
           />
         )}
@@ -1500,9 +1187,6 @@ export default function App() {
         isOpen={isNewRequestOpen}
         initialCategory={newRequestCategory}
         targetProviderName={targetProvider?.name}
-        clientCoordinates={clientCoordinates}
-        requireLocation={!isDemoSession}
-        onRequestLocation={requestClientLocation}
         onClose={() => setIsNewRequestOpen(false)}
         onCreateRequest={handleCreateRequest}
       />

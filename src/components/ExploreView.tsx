@@ -128,7 +128,6 @@ export function ExploreView({
 
   return (
     <div className="space-y-10">
-      {/* Header: Editorial Directory Section */}
       <section className="editorial-rule flex flex-col sm:flex-row sm:items-end justify-between gap-5 pt-6">
         <div>
           <p className="section-kicker mb-3">Diretório de profissionais</p>
@@ -164,7 +163,6 @@ export function ExploreView({
         )}
       </section>
 
-      {/* Search by Service, Neighborhood/Zone & Province Filter Bar */}
       <section className="border-y border-[#D5D9D3] py-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-4 relative">
@@ -223,18 +221,19 @@ export function ExploreView({
             </select>
           </div>
 
-          <div className="md:col-span-2">
-            <button
-              type="button"
-              onClick={() => onOpenNewRequest()}
-              className="w-full h-11 px-4 rounded-xl bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
-            >
-              Publicar Pedido
-            </button>
-          </div>
+          {userRole !== 'provider' && (
+            <div className="md:col-span-2">
+              <button
+                type="button"
+                onClick={() => onOpenNewRequest()}
+                className="w-full h-11 px-4 rounded-xl bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              >
+                Publicar Pedido
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Interactive Neighborhood / Zone Quick Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
           <span className="text-xs font-medium text-[#52635D] whitespace-nowrap shrink-0 mr-1">
             Zonas rápidas:
@@ -269,7 +268,6 @@ export function ExploreView({
           })}
         </div>
 
-        {/* Budget Range Filter (Min & Max MT Sliders + Presets) */}
         <div className="pt-3 border-t border-[#E1E7E4] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-5 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -351,7 +349,6 @@ export function ExploreView({
           </div>
         </div>
 
-        {/* Minimum Star Rating Filter */}
         <div className="pt-3 border-t border-[#E1E7E4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Star className="w-4 h-4 fill-[#F4811F] text-[#F4811F] shrink-0" aria-hidden="true" />
@@ -402,7 +399,6 @@ export function ExploreView({
         </div>
       </section>
 
-      {/* Compact Action Band */}
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_auto] items-center gap-5 border-y border-[#D5D9D3] py-5">
         <div>
           <p className="section-kicker mb-2">{userRole === 'provider' ? 'Mais clientes encontram os seus serviços' : 'Não encontrou o profissional certo?'}</p>
@@ -424,7 +420,6 @@ export function ExploreView({
         </div>
       </section>
 
-      {/* Categories Strip (matching Card_4ef9c085.png) */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -477,7 +472,6 @@ export function ExploreView({
         </div>
       </section>
 
-      {/* Verified Providers Grid (Card_4ef9c085.png cards adapted to clean responsive grid) */}
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -536,13 +530,14 @@ export function ExploreView({
                           {provider.specialty}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066E53] shrink-0">
-                        <BadgeCheck className="w-4 h-4 text-[#F4811F]" aria-hidden="true" />
-                        <span>Verificado</span>
-                      </span>
+                      {provider.biVerified && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066E53] shrink-0">
+                          <BadgeCheck className="w-4 h-4 text-[#F4811F]" aria-hidden="true" />
+                          <span>Verificado</span>
+                        </span>
+                      )}
                     </div>
 
-                    {/* Unboxed clean metadata with typographic separators */}
                     <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#52635D] tabular-nums">
                       <span className="inline-flex items-center gap-1 font-semibold text-[#10201B]">
                         <Star className="w-3.5 h-3.5 fill-[#F4811F] text-[#F4811F]" aria-hidden="true" />
@@ -569,7 +564,7 @@ export function ExploreView({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className={`grid gap-2.5 ${userRole === 'provider' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                       <button
                         type="button"
                         onClick={() => onSelectProvider(provider)}
@@ -577,17 +572,19 @@ export function ExploreView({
                       >
                         Ver Perfil
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onRequestQuoteForProvider(provider)}
-                        className={`h-11 px-3 rounded-xl text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                          useOrangeCta
-                            ? 'bg-[#F4811F] hover:bg-[#DD6E0F]'
-                            : 'bg-[#066E53] hover:bg-[#055741]'
-                        }`}
-                      >
-                        Pedir Orçamento
-                      </button>
+                      {userRole !== 'provider' && (
+                        <button
+                          type="button"
+                          onClick={() => onRequestQuoteForProvider(provider)}
+                          className={`h-11 px-3 rounded-xl text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                            useOrangeCta
+                              ? 'bg-[#F4811F] hover:bg-[#DD6E0F]'
+                              : 'bg-[#066E53] hover:bg-[#055741]'
+                          }`}
+                        >
+                          Pedir Orçamento
+                        </button>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -597,7 +594,6 @@ export function ExploreView({
         )}
       </section>
 
-      {/* Trust Band (replacing the long duplicated flow section) */}
       <section className="border-y border-[#D5D9D3] py-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D5D9D3]">
         {[
           ['Identidade verificada', 'Prestadores com validação registada'],

@@ -4,7 +4,6 @@ import { getErrorMessage } from '../api/client';
 import { catalogApi } from '../api/endpoints';
 import type { ApiAuthUser, ApiCategory, ApiProvince, RegisterBody } from '../api/types';
 import { useSession } from '../session/SessionContext';
-import { MOZAMBIQUE_PROVINCES, SERVICE_CATEGORIES } from '../data/biscatoData';
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, UserRound } from 'lucide-react';
 
 type AuthMode = 'login' | 'register';
@@ -35,19 +34,6 @@ interface Catalog {
   provinces: ApiProvince[];
   categories: ApiCategory[];
 }
-
-const LOCAL_CATALOG: Catalog = {
-  provinces: MOZAMBIQUE_PROVINCES
-    .filter((province) => province !== 'Todas as Províncias')
-    .map((name) => ({ id: name, name })),
-  categories: SERVICE_CATEGORIES.map((category) => ({
-    id: category.id,
-    label: category.label,
-    shortLabel: category.shortLabel,
-    averageRangeMinMT: 0,
-    averageRangeMaxMT: 0,
-  })),
-};
 
 const EMPTY_FORM: FormState = {
   fullName: '',
@@ -189,7 +175,7 @@ function SelectField({ label, value, options, onChange }: SelectFieldProps) {
 }
 
 export function AuthView({ initialMode = 'login', initialRole = 'client', adminOnly = false, onAuthenticated }: AuthViewProps) {
-  const { login, register, startDemoSession } = useSession();
+  const { login, register } = useSession();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [role, setRole] = useState<RegisterRole>(initialRole);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -202,10 +188,6 @@ export function AuthView({ initialMode = 'login', initialRole = 'client', adminO
 
   useEffect(() => {
     if (!isProviderRegistration || catalog) return;
-    if (import.meta.env.DEV) {
-      setCatalog(LOCAL_CATALOG);
-      return;
-    }
     const controller = new AbortController();
     Promise.all([catalogApi.provinces(controller.signal), catalogApi.categories(controller.signal)])
       .then(([provinces, categories]) => setCatalog({ provinces, categories }))
@@ -251,14 +233,6 @@ export function AuthView({ initialMode = 'login', initialRole = 'client', adminO
         setSubmitting(false);
       }
       return;
-    }
-
-    if (adminOnly && import.meta.env.DEV) {
-      const adminCredentialsMatch = form.email.trim().toLowerCase() === 'admin@biscato.local' && form.password === 'BiscatoAdmin2026!';
-      if (adminCredentialsMatch) {
-        onAuthenticated(startDemoSession('admin'));
-        return;
-      }
     }
 
     setSubmitting(true);
@@ -307,33 +281,6 @@ export function AuthView({ initialMode = 'login', initialRole = 'client', adminO
             <div className="h-full rounded-full bg-[#066E53] transition-all duration-300" style={{ width: registerStep === 1 ? '50%' : '100%' }} />
           </div>
         </div>
-      )}
-
-      {import.meta.env.DEV && (
-        <aside className="mb-5 rounded-xl border border-[#F4C47D] bg-[#FFF8EA] p-4" aria-label="Sessões de demonstração">
-          <p className="text-sm font-semibold text-[#6B4811]">{adminOnly ? 'Acesso admin fictício para desenvolvimento' : 'Testar sem backend ou criar conta'}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#6B4811]">
-            {adminOnly ? 'Disponível apenas no modo de desenvolvimento. Não é uma conta real e não deve ser usada em produção.' : 'O login e o registo reais precisam da API activa. Para testar as telas agora, use um perfil demo; os dados ficam só enquanto esta página estiver aberta.'}
-          </p>
-          {adminOnly ? (
-            <button type="button" onClick={() => onAuthenticated(startDemoSession('admin'))} className="mt-3 min-h-11 w-full rounded-xl border border-[#066E53] bg-white px-3 py-2 text-sm font-semibold text-[#055741] hover:bg-[#EAF5F1] cursor-pointer">Entrar como Admin Demo</button>
-          ) : <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onAuthenticated(startDemoSession('client'))}
-              className="min-h-11 rounded-xl border border-[#066E53] bg-[#EAF5F1] px-3 py-2 text-sm font-semibold text-[#055741] hover:bg-[#DDF0E8] cursor-pointer"
-            >
-              Entrar como Cliente Demo
-            </button>
-            <button
-              type="button"
-              onClick={() => onAuthenticated(startDemoSession('provider'))}
-              className="min-h-11 rounded-xl border border-[#066E53] bg-white px-3 py-2 text-sm font-semibold text-[#055741] hover:bg-[#F6F8F6] cursor-pointer"
-            >
-              Entrar como Prestador Demo
-            </button>
-          </div>}
-        </aside>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">

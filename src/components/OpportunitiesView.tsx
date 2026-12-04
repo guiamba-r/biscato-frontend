@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Clock, MapPin, Search, Send, ShieldCheck, Store, X } from 'lucide-react';
+import { MapPin, Search, Send, ShieldCheck, Store, X } from 'lucide-react';
 import { MOZAMBIQUE_PROVINCES, SERVICE_CATEGORIES } from '../data/biscatoData';
 import type { ProviderProfile, ProvinceName, ServiceCategoryId, ServiceRequest } from '../types/biscato';
 import { formatMT, formatMTRange } from '../utils/formatters';
 
 interface OpportunitiesViewProps {
   requests: ServiceRequest[];
-  demoMode?: boolean;
   currentProvider: ProviderProfile;
   proposedRequestIds: string[];
   requestsStatus: 'idle' | 'loading' | 'ready' | 'error';
@@ -18,7 +17,6 @@ interface OpportunitiesViewProps {
 
 export function OpportunitiesView({
   requests,
-  demoMode = false,
   currentProvider,
   proposedRequestIds,
   requestsStatus,
@@ -34,19 +32,18 @@ export function OpportunitiesView({
   const [activeRequestModal, setActiveRequestModal] = useState<ServiceRequest | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Proposal form state
   const [priceInput, setPriceInput] = useState<string>('3000');
   const [deadlineInput, setDeadlineInput] = useState<string>('2');
   const [noteInput, setNoteInput] = useState<string>(
     'Disponibilidade imediata com garantia Biscato e material básico incluído.'
   );
 
+  const hasDistances = requests.some((req) => req.distanceKm !== null);
+
   const filteredRequests = requests.filter((req) => {
     const matchesCat = selectedCategory === 'all' || req.category === selectedCategory;
     const matchesProv = selectedProvince === 'Todas as Províncias' || req.province === selectedProvince;
-    const matchesRadius = req.distanceKm === null
-      ? demoMode
-      : req.distanceKm <= Math.min(maxRadiusKm, 10);
+    const matchesRadius = req.distanceKm === null || req.distanceKm <= Math.min(maxRadiusKm, 10);
     const q = searchTerm.trim().toLowerCase();
     const matchesText =
       !q ||
@@ -79,7 +76,6 @@ export function OpportunitiesView({
 
   return (
     <div className="space-y-8">
-      {/* Header & Proximity Filter (Screen 01 from cls_f9822802.png) */}
       <div className="editorial-rule flex flex-col lg:flex-row lg:items-end justify-between gap-5 pt-6">
         <div className="max-w-2xl">
           <p className="section-kicker mb-3">Descoberta local</p>
@@ -115,24 +111,25 @@ export function OpportunitiesView({
             </select>
           </div>
 
-          <div className="flex items-center gap-2 bg-white border border-[#E1E7E4] rounded-xl px-3 h-11">
-            <span className="text-xs text-[#52635D] whitespace-nowrap">Raio:</span>
-            <select
-              value={maxRadiusKm}
-              onChange={(e) => setMaxRadiusKm(Number(e.target.value))}
-              aria-label="Filtrar por raio em quilómetros"
-              className="text-sm font-semibold text-[#066E53] bg-transparent outline-none tabular-nums cursor-pointer"
-            >
-              <option value={3}>3 km</option>
-              <option value={5}>5 km</option>
-              <option value={8}>8 km</option>
-              <option value={10}>10 km</option>
-            </select>
-          </div>
+          {hasDistances && (
+            <div className="flex items-center gap-2 bg-white border border-[#E1E7E4] rounded-xl px-3 h-11">
+              <span className="text-xs text-[#52635D] whitespace-nowrap">Raio:</span>
+              <select
+                value={maxRadiusKm}
+                onChange={(e) => setMaxRadiusKm(Number(e.target.value))}
+                aria-label="Filtrar por raio em quilómetros"
+                className="text-sm font-semibold text-[#066E53] bg-transparent outline-none tabular-nums cursor-pointer"
+              >
+                <option value={3}>3 km</option>
+                <option value={5}>5 km</option>
+                <option value={8}>8 km</option>
+                <option value={10}>10 km</option>
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Search & Category Tabs */}
       <div className="border-y border-[#D5D9D3] py-4 space-y-4">
         <div className="relative">
           <Search className="w-4 h-4 text-[#52635D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -175,7 +172,6 @@ export function OpportunitiesView({
         </div>
       </div>
 
-      {/* Results Count */}
       <div className="flex items-center justify-between text-sm text-[#52635D]">
         <span className="tabular-nums">
           <strong className="text-[#10201B]">{filteredRequests.length}</strong> trabalhos próximos disponíveis
@@ -183,7 +179,6 @@ export function OpportunitiesView({
         <span>Ordenado por proximidade e urgência</span>
       </div>
 
-      {/* Opportunities Grid */}
       {requestsStatus === 'loading' ? (
         <div className="bg-white border border-[#E1E7E4] rounded-2xl p-10 text-center text-sm text-[#52635D]" role="status">
           A carregar pedidos disponíveis…
@@ -199,10 +194,10 @@ export function OpportunitiesView({
       ) : filteredRequests.length === 0 ? (
         <div className="bg-white border border-[#E1E7E4] rounded-2xl p-10 text-center space-y-3">
           <p className="font-display text-base font-semibold text-[#10201B]">
-            Sem pedidos neste raio ou categoria
+            Sem pedidos para os filtros escolhidos
           </p>
           <p className="text-sm text-[#52635D]">
-            Os pedidos sem distância confirmada ou a mais de 10 km ficam ocultos. Ajuste a categoria ou a província.
+            Ajuste a categoria, a província ou a pesquisa. Os pedidos sem distância conhecida aparecem sempre.
           </p>
         </div>
       ) : (
@@ -217,7 +212,6 @@ export function OpportunitiesView({
                 className="bg-white border border-[#D5D9D3] rounded-[8px] p-5 flex flex-col justify-between gap-4 hover:border-[#1F6652] hover:-translate-y-0.5 transition-all"
               >
                 <div className="space-y-3">
-                  {/* Clean unboxed metadata header */}
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span
                       className={`font-semibold ${
@@ -228,7 +222,7 @@ export function OpportunitiesView({
                       <span className="text-[#52635D] font-normal"> · {categoryLabel}</span>
                     </span>
                     <span className="font-mono text-[#52635D] tabular-nums">
-                      {req.distanceKm === null ? 'Sem localização (demo)' : `${req.distanceKm.toFixed(1).replace('.', ',')} km`}
+                      {req.distanceKm === null ? 'Distância por definir' : `${req.distanceKm.toFixed(1).replace('.', ',')} km`}
                     </span>
                   </div>
 
@@ -274,7 +268,6 @@ export function OpportunitiesView({
         </div>
       )}
 
-      {/* Proposal Submission Modal */}
       {activeRequestModal && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"

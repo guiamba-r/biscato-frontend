@@ -1,7 +1,6 @@
 import type { ApiErrorBody } from './types';
 
 const DEFAULT_API_URL = 'http://localhost:4000/api';
-const TOKEN_STORAGE_KEY = 'biscato.accessToken';
 const UNAUTHORIZED_STATUS = 401;
 const NO_CONTENT_STATUS = 204;
 const NETWORK_ERROR_STATUS = 0;
@@ -39,33 +38,22 @@ export class ApiError extends Error {
 }
 
 let unauthorizedHandler: (() => void) | null = null;
+let accessToken: string | null = null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
 }
 
 export function getAccessToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return accessToken;
 }
 
 export function setAccessToken(token: string): void {
-  try {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } catch {
-    return;
-  }
+  accessToken = token;
 }
 
 export function clearAccessToken(): void {
-  try {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return;
-  }
+  accessToken = null;
 }
 
 export function getErrorMessage(error: unknown): string {
