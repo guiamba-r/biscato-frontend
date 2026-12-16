@@ -99,7 +99,7 @@ export interface ApiProviderSummary {
   rating: number;
   reviewsCount: number;
   completedJobs: number;
-  onTimeRate: number;
+  onTimeRate: number | null;
   identityVerified: boolean;
   biscatoWarranty: boolean;
   subscriptionState: ApiSubscriptionState;

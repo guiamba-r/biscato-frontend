@@ -62,7 +62,7 @@ function providerIsOperational(provider: ProviderProfile): boolean {
 }
 
 export default function App() {
-  const { user, logout, updateUserProfile } = useSession();
+  const { user, status: sessionStatus, logout, updateUserProfile } = useSession();
   const {
     providers,
     setProviders,
@@ -112,6 +112,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (sessionStatus !== 'ready') return;
     if (!isAdminPortal) return;
     if (!user) {
       setPendingTab('business');
@@ -125,7 +126,7 @@ export default function App() {
     logout();
     setActiveTab('auth');
     notify('Esta conta não tem autorização para o portal de operação.');
-  }, [isAdminPortal, user?.id, user?.role]);
+  }, [isAdminPortal, user?.id, user?.role, sessionStatus]);
 
   const updateProviderData = (
     updater: (current: ProviderProfile[]) => ProviderProfile[],
@@ -157,7 +158,7 @@ export default function App() {
     setAuthInitialRole(activeTab === 'opportunities' ? 'provider' : 'client');
     setActiveTab('auth');
     notify('A sua sessão terminou. Entre novamente para continuar.');
-  }, [user, activeTab]);
+  }, [user, activeTab, sessionStatus]);
 
   const notify = (msg: string) => {
     setToastMessage(msg);
@@ -341,12 +342,16 @@ export default function App() {
   const handlePublishService = (payload: Pick<ProviderServiceListing,
     'title' | 'category' | 'province' | 'neighborhood' | 'priceMT' | 'description'
   >): boolean => {
-    if (!user || user.role !== 'provider' || !user.providerId || !currentProvider) {
+    if (!user || user.role !== 'provider' || !currentProvider) {
       notify('Entre como prestador para publicar um serviço.');
       return false;
     }
     if (!providerIsOperational(currentProvider)) {
       notify('Verifique o seu perfil e a subscrição antes de publicar serviços.');
+      return false;
+    }
+    if (!user.providerId) {
+      notify('A sua conta não está associada a um perfil de prestador.');
       return false;
     }
     const service: ProviderServiceListing = {
@@ -952,13 +957,20 @@ export default function App() {
     provider.biVerified && providerIsOperational(provider) && provider.isAvailable !== false,
   );
 
+  if (sessionStatus !== 'ready') {
+    return (
+      <div className="editorial-shell min-h-screen flex items-center justify-center text-sm text-[#52635D]" role="status" aria-live="polite">
+        A carregar sessão...
+      </div>
+    );
+  }
+
   return (
     <div className="editorial-shell min-h-screen flex flex-col text-[#162820]">
       {!isAdminPortal && <Navbar
         activeTab={activeTab}
         userName={user?.fullName ?? null}
         userRole={user?.role ?? null}
-        canAccessEscrow={!!user && canParticipateInEscrow(user)}
         onSelectTab={navigateToTab}
         onOpenNewRequest={() => handleOpenNewRequest()}
         onLogin={() => {

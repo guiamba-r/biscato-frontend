@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import {
   clearAccessToken,
+  getAccessToken,
   setAccessToken,
   setUnauthorizedHandler,
 } from '../api/client';
@@ -24,11 +25,27 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ApiAuthUser | null>(null);
-  const status: SessionStatus = 'ready';
+  const [status, setStatus] = useState<SessionStatus>('loading');
 
   useEffect(() => {
     setUnauthorizedHandler(() => setUser(null));
     return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    if (!getAccessToken()) {
+      setStatus('ready');
+      return;
+    }
+    const controller = new AbortController();
+    authApi
+      .me(controller.signal)
+      .then((account) => setUser(account))
+      .catch(() => setUser(null))
+      .finally(() => {
+        if (!controller.signal.aborted) setStatus('ready');
+      });
+    return () => controller.abort();
   }, []);
 
   const startSession = useCallback((session: ApiSession): ApiAuthUser => {

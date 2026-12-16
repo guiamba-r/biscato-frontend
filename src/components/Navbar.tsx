@@ -1,4 +1,4 @@
-import { Briefcase, Compass, FileCheck2, Headset, Home, MessageCircle, Plus, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { Briefcase, Compass, FileCheck2, Headset, Home, MessageCircle, Plus, Store, UserRound } from 'lucide-react';
 import type { AppTab } from '../types/biscato';
 import type { ApiUserRole } from '../api/types';
 
@@ -6,7 +6,6 @@ interface NavbarProps {
   activeTab: AppTab;
   userName: string | null;
   userRole: ApiUserRole | null;
-  canAccessEscrow: boolean;
   onSelectTab: (tab: AppTab) => void;
   onOpenNewRequest: () => void;
   onLogin: () => void;
@@ -22,7 +21,6 @@ const NAV_ITEMS: { id: AppTab; label: string; shortLabel: string; icon: typeof C
   { id: 'messages', label: 'Mensagens', shortLabel: 'Mensagens', icon: MessageCircle },
   { id: 'support', label: 'Ajuda', shortLabel: 'Ajuda', icon: Headset },
   { id: 'profile', label: 'Editar perfil', shortLabel: 'Perfil', icon: UserRound },
-  { id: 'escrow', label: 'Custódia', shortLabel: 'Custódia', icon: ShieldCheck },
   { id: 'business', label: 'Gestão', shortLabel: 'Gestão', icon: Briefcase },
 ];
 
@@ -33,22 +31,22 @@ export function Navbar({
   activeTab,
   userName,
   userRole,
-  canAccessEscrow,
   onSelectTab,
   onOpenNewRequest,
   onLogin,
   onLogout,
 }: NavbarProps) {
   const visibleItems = NAV_ITEMS.filter((item) => {
-    if (item.id === 'home' || item.id === 'explore' || item.id === 'services') return true;
-    if (item.id === 'support') return true;
-    if (!userRole) return false;
-    if (item.id === 'business') return false;
-    if (userRole === 'admin') return false;
-    if (item.id === 'escrow') return canAccessEscrow;
-    if (item.id === 'profile' || item.id === 'messages') return true;
-    if (userRole === 'client') return item.id === 'proposals';
-    return item.id === 'opportunities';
+    if (!userRole) {
+      return item.id === 'home' || item.id === 'explore' || item.id === 'services' || item.id === 'support';
+    }
+    if (userRole === 'provider') {
+      return item.id === 'opportunities' || item.id === 'messages' || item.id === 'profile' || item.id === 'support';
+    }
+    if (userRole === 'client') {
+      return item.id === 'home' || item.id === 'explore' || item.id === 'services' || item.id === 'messages' || item.id === 'support';
+    }
+    return false;
   });
   const mobileItems = userRole ? visibleItems.filter((item) => item.id !== 'home') : visibleItems;
 
