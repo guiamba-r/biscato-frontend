@@ -328,7 +328,7 @@ export function AuthView({ initialMode = 'login', initialRole = 'client', adminO
             <button
               type="button"
               onClick={() => onAuthenticated(startDemoSession('provider'))}
-              className="min-h-11 rounded-xl border border-[#066E53] bg-white px-3 py-2 text-sm font-semibold text-[#055741] hover:bg-[#F6F8F6] cursor-pointer"
+              className="min-h-11 rounded-xl border border-[#066E53] bg-[#EAF5F1] px-3 py-2 text-sm font-semibold text-[#055741] hover:bg-[#DDF0E8] cursor-pointer"
             >
               Entrar como Prestador Demo
             </button>

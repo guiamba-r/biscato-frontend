@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { AuthView } from './components/AuthView';
 import { AdminBackofficeView } from './components/AdminBackofficeView';
 import { BusinessModelView } from './components/BusinessModelView';
@@ -59,14 +59,6 @@ const SUPPORT_HISTORY_PREFIX = 'biscato:support-history:v1:';
 const ADMIN_PORTAL_HASH = '#/operacoes-biscato-7f3c';
 type QuoteProvider = Pick<ProviderProfile, 'id' | 'name' | 'category'>;
 
-interface PersistedDemoState {
-  demoProviders: ProviderProfile[];
-  selectedRequestId: string;
-  escrow: EscrowTransaction;
-  clientPlan: ClientPlanState;
-  providerSubState: ProviderSubscriptionState;
-}
-
 interface AdminSupportThread {
   accountId: string;
   messages: Array<{ id: string; senderName: string; text: string; timestamp: string }>;
@@ -92,15 +84,6 @@ function readSupportThreads(): AdminSupportThread[] {
       });
   } catch {
     return [];
-  }
-}
-
-function readDemoState(): Partial<PersistedDemoState> {
-  try {
-    const saved = window.localStorage.getItem(DEMO_STATE_KEY);
-    return saved ? JSON.parse(saved) as Partial<PersistedDemoState> : {};
-  } catch {
-    return {};
   }
 }
 
@@ -168,7 +151,7 @@ function distanceBetweenKm(origin: GeoCoordinates, destination: GeoCoordinates):
 }
 
 export default function App() {
-  const { user, logout, isDemoSession, updateUserProfile } = useSession();
+  const { user, status: sessionStatus, logout, isDemoSession, updateUserProfile } = useSession();
   const {
     providers,
     setProviders,
@@ -176,15 +159,13 @@ export default function App() {
     error: providersError,
   } = useProviders();
 
-  const [savedDemoState] = useState(readDemoState);
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [isAdminPortal, setIsAdminPortal] = useState(isAdminPortalRoute);
   const [userRole, setUserRole] = useState<UserRole>('client');
   const [authInitialRole, setAuthInitialRole] = useState<UserRole>('client');
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
-  const [clientPlan, setClientPlan] = useState<ClientPlanState>(savedDemoState.clientPlan ?? 'free_trial_30d');
-  const [providerSubState, setProviderSubState] = useState<ProviderSubscriptionState>(savedDemoState.providerSubState ?? 'active');
-  const [demoProviders, setDemoProviders] = useState<ProviderProfile[]>(savedDemoState.demoProviders ?? INITIAL_PROVIDERS);
+  const [clientPlan, setClientPlan] = useState<ClientPlanState>('free_trial_30d');
+  const [providerSubState, setProviderSubState] = useState<ProviderSubscriptionState>('active');
   const [demoRequests, setDemoRequests] = useState<ServiceRequest[]>(() => INITIAL_REQUESTS.map((request) => ({
     ...request,
     clientId: 'demo-client',
@@ -207,8 +188,8 @@ export default function App() {
   const [proposalsReloadKey, setProposalsReloadKey] = useState(0);
   const [providerProposedRequestIds, setProviderProposedRequestIds] = useState<string[]>([]);
   const [requestsReloadKey, setRequestsReloadKey] = useState(0);
-  const [selectedRequestId, setSelectedRequestId] = useState<string>(savedDemoState.selectedRequestId ?? '');
-  const [escrow, setEscrow] = useState<EscrowTransaction>(savedDemoState.escrow ?? INITIAL_ESCROW);
+  const [selectedRequestId, setSelectedRequestId] = useState<string>('');
+  const [escrow, setEscrow] = useState<EscrowTransaction>(INITIAL_ESCROW);
 
   const [profileModalProvider, setProfileModalProvider] = useState<ProviderProfile | null>(null);
   const [isNewRequestOpen, setIsNewRequestOpen] = useState(false);
@@ -227,6 +208,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (sessionStatus !== 'ready') return;
     if (!isAdminPortal) return;
     if (!user) {
       setPendingTab('business');
@@ -240,18 +222,15 @@ export default function App() {
     logout();
     setActiveTab('auth');
     notify('Esta conta não tem autorização para o portal de operação.');
-  }, [isAdminPortal, user?.id, user?.role]);
+  }, [isAdminPortal, user?.id, user?.role, sessionStatus]);
 
   useEffect(() => {
     try {
-      const state: PersistedDemoState = {
-        demoProviders, selectedRequestId, escrow, clientPlan, providerSubState,
-      };
-      window.localStorage.setItem(DEMO_STATE_KEY, JSON.stringify(state));
+      window.localStorage.removeItem(DEMO_STATE_KEY);
     } catch {
-      // The demo remains usable when browser storage is unavailable.
+      // Ignore storage restrictions.
     }
-  }, [demoProviders, selectedRequestId, escrow, clientPlan, providerSubState]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -281,14 +260,12 @@ export default function App() {
     updater: (current: ProviderProfile[]) => ProviderProfile[],
   ) => {
     setProviders(updater);
-    setDemoProviders(updater);
   };
 
   const providersWithMockData = useMemo(
-    () => [...providers, ...demoProviders],
-    [providers, demoProviders],
+    () => providers,
+    [providers],
   );
-
   const supportThreads = useMemo(() => readSupportThreads(), [activeTab, isAdminPortal]);
   const adminProviders = useMemo(
     () => Array.from(new Map(providersWithMockData.map((provider) => [provider.id, provider])).values()),
@@ -339,7 +316,7 @@ export default function App() {
     setAuthInitialRole(activeTab === 'opportunities' ? 'provider' : 'client');
     setActiveTab('auth');
     notify('A sua sessão terminou. Entre novamente para continuar.');
-  }, [user, activeTab]);
+  }, [user, activeTab, sessionStatus]);
 
   const notify = (msg: string) => {
     setToastMessage(msg);
@@ -1236,13 +1213,20 @@ export default function App() {
     return distanceBetweenKm(clientCoordinates, provider.coordinates) <= 10;
   });
 
+  if (sessionStatus !== 'ready') {
+    return (
+      <div className="editorial-shell min-h-screen flex items-center justify-center text-sm text-[#52635D]" role="status" aria-live="polite">
+        A carregar sessão...
+      </div>
+    );
+  }
+
   return (
     <div className="editorial-shell min-h-screen flex flex-col text-[#162820]">
       {!isAdminPortal && <Navbar
         activeTab={activeTab}
         userName={user?.fullName ?? null}
         userRole={user?.role ?? null}
-        canAccessEscrow={!!user && canParticipateInEscrow(user)}
         onSelectTab={navigateToTab}
         onOpenNewRequest={() => handleOpenNewRequest()}
         onLogin={() => {

@@ -80,7 +80,7 @@ export interface ProviderProfile {
   rating: number;
   reviewsCount: number;
   completedJobs: number;
-  onTimeRate: number;
+  onTimeRate: number | null;
   yearsExperience: number;
   biVerified: boolean;
   biscatoWarranty: boolean;

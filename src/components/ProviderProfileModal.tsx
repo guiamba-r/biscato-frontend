@@ -162,7 +162,7 @@ export function ProviderProfileModal({
             </div>
             <div className="px-2">
               <span className="block font-display text-2xl font-bold text-[#10201B] tabular-nums">
-                {profile.completedJobs === 0 ? '—' : `${profile.onTimeRate}%`}
+                {profile.onTimeRate === null ? 'Sem dados' : profile.completedJobs === 0 ? '—' : `${profile.onTimeRate}%`}
               </span>
               <span className="text-xs text-[#52635D]">No prazo</span>
             </div>

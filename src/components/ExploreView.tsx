@@ -417,7 +417,7 @@ export function ExploreView({
               <button type="button" onClick={onNavigateOpportunities} className="h-11 px-5 border border-[#D5D9D3] text-[#162820] text-sm font-bold hover:border-[#1F6652] cursor-pointer">Ver pedidos</button>
             </>
           ) : (
-            <button type="button" onClick={() => onOpenNewRequest()} className="h-11 px-5 bg-[#C96B35] hover:bg-[#AA5730] text-white text-sm font-bold cursor-pointer">
+            <button type="button" onClick={() => onOpenNewRequest()} className="h-11 px-5 bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-bold cursor-pointer">
               Publicar pedido
             </button>
           )}
@@ -478,6 +478,7 @@ export function ExploreView({
       </section>
 
       {/* Verified Providers Grid (Card_4ef9c085.png cards adapted to clean responsive grid) */}
+      {userRole !== 'provider' && (
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -596,6 +597,7 @@ export function ExploreView({
           </div>
         )}
       </section>
+      )}
 
       {/* Trust Band (replacing the long duplicated flow section) */}
       <section className="border-y border-[#D5D9D3] py-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D5D9D3]">

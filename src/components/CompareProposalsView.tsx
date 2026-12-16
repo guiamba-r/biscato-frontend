@@ -184,7 +184,7 @@ export function CompareProposalsView({
                         <span aria-hidden="true">·</span>
                         <span>{provider.completedJobs} trabalhos</span>
                         <span aria-hidden="true">·</span>
-                        <span>{provider.onTimeRate}% no prazo</span>
+                        <span>{provider.onTimeRate === null ? 'Sem dados no prazo' : `${provider.onTimeRate}% no prazo`}</span>
                       </div>
                     </div>
                   </div>
