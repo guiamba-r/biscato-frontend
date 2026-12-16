@@ -1,28 +1,20 @@
 import { useEffect, useState } from 'react';
-import { MapPin, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { MOZAMBIQUE_PROVINCES, SERVICE_CATEGORIES } from '../data/biscatoData';
-import type { GeoCoordinates, ProvinceName, ServiceCategoryId, ServiceRequest } from '../types/biscato';
+import type { ProvinceName, ServiceCategoryId, ServiceRequest } from '../types/biscato';
 
 interface NewRequestModalProps {
   isOpen: boolean;
   initialCategory?: Exclude<ServiceCategoryId, 'all'>;
   targetProviderName?: string;
-  clientCoordinates: GeoCoordinates | null;
-  requireLocation?: boolean;
-  onRequestLocation: () => void;
   onClose: () => void;
   onCreateRequest: (request: Omit<ServiceRequest, 'id' | 'status' | 'publishedLabel' | 'distanceKm' | 'clientVerified'>) => Promise<boolean>;
 }
-
-const REQUEST_DRAFT_KEY = 'biscato.request-draft.v1';
 
 export function NewRequestModal({
   isOpen,
   initialCategory = 'canalizacao',
   targetProviderName,
-  clientCoordinates,
-  requireLocation = true,
-  onRequestLocation,
   onClose,
   onCreateRequest,
 }: NewRequestModalProps) {
@@ -38,50 +30,8 @@ export function NewRequestModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setCategory(initialCategory);
-    try {
-      const savedDraft = window.localStorage.getItem(REQUEST_DRAFT_KEY);
-      if (!savedDraft) return;
-      const draft = JSON.parse(savedDraft) as Partial<{
-        title: string;
-        category: Exclude<ServiceCategoryId, 'all'>;
-        province: ProvinceName;
-        neighborhood: string;
-        urgency: 'Urgente' | 'Esta semana' | 'Flexível';
-        budgetMinMT: string;
-        budgetMaxMT: string;
-        description: string;
-      }>;
-      if (draft.title) setTitle(draft.title);
-      if (draft.category) setCategory(draft.category);
-      if (draft.province) setProvince(draft.province);
-      if (draft.neighborhood) setNeighborhood(draft.neighborhood);
-      if (draft.urgency) setUrgency(draft.urgency);
-      if (draft.budgetMinMT) setBudgetMinMT(draft.budgetMinMT);
-      if (draft.budgetMaxMT) setBudgetMaxMT(draft.budgetMaxMT);
-      if (draft.description) setDescription(draft.description);
-    } catch {
-      window.localStorage.removeItem(REQUEST_DRAFT_KEY);
-    }
+    if (isOpen) setCategory(initialCategory);
   }, [isOpen, initialCategory]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    window.localStorage.setItem(REQUEST_DRAFT_KEY, JSON.stringify({
-      title, category, province, neighborhood, urgency, budgetMinMT, budgetMaxMT, description,
-    }));
-  }, [isOpen, title, category, province, neighborhood, urgency, budgetMinMT, budgetMaxMT, description]);
-
-  useEffect(() => {
-    if (clientCoordinates) {
-      setFieldErrors((previous) => {
-        const remaining = { ...previous };
-        delete remaining.location;
-        return remaining;
-      });
-    }
-  }, [clientCoordinates]);
 
   if (!isOpen) return null;
 
@@ -92,11 +42,10 @@ export function NewRequestModal({
     const maxVal = Number(budgetMaxMT);
 
     if (title.trim().length < 5) nextErrors.title = 'O título deve ter pelo menos 5 caracteres.';
-    if (requireLocation && !clientCoordinates) nextErrors.location = 'Partilhe a localização para limitar o pedido a prestadores até 10 km.';
     if (description.trim().length < 10) nextErrors.description = 'Descreva o trabalho com pelo menos 10 caracteres.';
     if (description.trim().length > 2000) nextErrors.description = 'A descrição não pode ultrapassar 2000 caracteres.';
     if (!Number.isFinite(minVal) || minVal < 300) nextErrors.budgetMinMT = 'O orçamento mínimo é de 300 MT.';
-    if (!Number.isFinite(maxVal) || maxVal < 300) nextErrors.budgetMaxMT = 'O orçamento mínimo é de 300 MT.';
+    if (!Number.isFinite(maxVal) || maxVal < 300) nextErrors.budgetMaxMT = 'O orçamento máximo é de 300 MT.';
     if (Number.isFinite(minVal) && Number.isFinite(maxVal) && maxVal < minVal) {
       nextErrors.budgetMaxMT = 'O orçamento máximo deve ser igual ou maior que o mínimo.';
     }
@@ -121,7 +70,6 @@ export function NewRequestModal({
       setIsSubmitting(false);
     }
     if (!created) return;
-    window.localStorage.removeItem(REQUEST_DRAFT_KEY);
     setTitle('');
     setDescription('');
     setFieldErrors({});
@@ -162,14 +110,6 @@ export function NewRequestModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {requireLocation ? <div className="flex flex-col gap-2 rounded-xl border border-[#C9E3D8] bg-[#E7F3EE] p-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-start gap-2 text-xs leading-relaxed text-[#245B48]">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              {clientCoordinates ? 'Localização partilhada. O frontend mostra prestadores com localização confirmada até 10 km.' : 'A localização é necessária para limitar prestadores a um raio máximo de 10 km.'}
-            </p>
-            {!clientCoordinates && <button type="button" onClick={onRequestLocation} className="min-h-9 shrink-0 rounded-lg bg-[#066E53] px-3 text-xs font-semibold text-white">Partilhar localização</button>}
-          </div> : <p className="rounded-xl border border-[#F0D6A8] bg-[#FFF8EA] p-3 text-xs leading-relaxed text-[#6B4811]">Modo demonstração: a localização está temporariamente desativada para testar pedidos e pagamentos.</p>}
-          {requireLocation && renderError('location')}
           <div>
             <label className="block text-xs font-semibold text-[#10201B] mb-1.5">
               O que precisa de resolver?

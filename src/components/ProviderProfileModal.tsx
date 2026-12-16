@@ -4,7 +4,6 @@ import { getErrorMessage } from '../api/client';
 import { providersApi } from '../api/endpoints';
 import { mapProviderDetail } from '../api/mappers';
 import type { ProviderProfile } from '../types/biscato';
-import { useSession } from '../session/SessionContext';
 import { formatMT } from '../utils/formatters';
 import { PortfolioArtwork } from './TradeArtwork';
 
@@ -35,7 +34,6 @@ export function ProviderProfileModal({
   onClose,
   onRequestQuote,
 }: ProviderProfileModalProps) {
-  const { isDemoSession } = useSession();
   const [detail, setDetail] = useState<ProviderProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,10 +43,6 @@ export function ProviderProfileModal({
     setDetail(null);
     setError(null);
     if (!providerId) return;
-    if (isDemoSession) {
-      setLoading(false);
-      return;
-    }
     const controller = new AbortController();
     setLoading(true);
     providersApi
@@ -61,7 +55,7 @@ export function ProviderProfileModal({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [providerId, isDemoSession]);
+  }, [providerId]);
 
   if (!provider) return null;
 

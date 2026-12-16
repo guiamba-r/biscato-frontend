@@ -7,12 +7,11 @@ import type { ProviderProfile, ProvinceName, ServiceCategoryId } from '../types/
 interface ProfileViewProps {
   user: ApiAuthUser;
   currentProvider: ProviderProfile | null;
-  isDemoSession: boolean;
   onSaveAccount: (fullName: string, phone: string) => void;
   onSaveProvider: (updates: UpdateProviderProfileBody) => Promise<boolean>;
 }
 
-export function ProfileView({ user, currentProvider, isDemoSession, onSaveAccount, onSaveProvider }: ProfileViewProps) {
+export function ProfileView({ user, currentProvider, onSaveAccount, onSaveProvider }: ProfileViewProps) {
   const [fullName, setFullName] = useState(user.fullName);
   const [phone, setPhone] = useState(user.phone ?? '');
   const [specialty, setSpecialty] = useState(currentProvider?.specialty ?? '');
@@ -140,7 +139,7 @@ export function ProfileView({ user, currentProvider, isDemoSession, onSaveAccoun
               </label>
               <label className="block">
                 <span className="block text-sm font-semibold text-[#10201B] mb-1.5">Preço base (MT)</span>
-                <input type="number" min={1} step={50} required value={baseRate} onChange={(event) => setBaseRate(event.target.value)} className="w-full h-11 px-3 rounded-xl border border-[#D4DDD9] font-mono text-sm" />
+                <input type="number" min={1} step={1} required value={baseRate} onChange={(event) => setBaseRate(event.target.value)} className="w-full h-11 px-3 rounded-xl border border-[#D4DDD9] font-mono text-sm" />
               </label>
             </div>
             <label className="block">
@@ -154,10 +153,10 @@ export function ProfileView({ user, currentProvider, isDemoSession, onSaveAccoun
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
         <div className="space-y-3 border-t border-[#E1E7E4] pt-4">
-          {isDemoSession || user.role === 'client' ? (
-            <p className="text-xs leading-relaxed text-[#718079]">Os dados da conta são guardados neste navegador. A API ainda não tem uma rota para actualizar nome e telemóvel.</p>
+          {user.role === 'client' ? (
+            <p className="text-xs leading-relaxed text-[#718079]">Nome e telemóvel só ficam alterados enquanto a sessão estiver aberta. A API ainda não tem uma rota para os actualizar.</p>
           ) : (
-            <p className="text-xs leading-relaxed text-[#718079]">Os dados do perfil profissional são actualizados na API. Nome e telemóvel continuam guardados localmente neste frontend.</p>
+            <p className="text-xs leading-relaxed text-[#718079]">Os dados do perfil profissional são actualizados na API. Nome e telemóvel só ficam alterados enquanto a sessão estiver aberta.</p>
           )}
           <button type="submit" disabled={isSaving || (isProvider && !currentProvider)} className="min-h-11 w-full rounded-xl bg-[#066E53] px-4 text-sm font-semibold text-white hover:bg-[#055741] disabled:opacity-50 cursor-pointer">
             {isSaving ? 'A guardar…' : 'Guardar alterações'}

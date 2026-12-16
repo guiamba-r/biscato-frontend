@@ -128,7 +128,6 @@ export function ExploreView({
 
   return (
     <div className="space-y-10">
-      {/* Header: Editorial Directory Section */}
       <section className="editorial-rule flex flex-col sm:flex-row sm:items-end justify-between gap-5 pt-6">
         <div>
           <p className="section-kicker mb-3">Diretório de profissionais</p>
@@ -164,7 +163,6 @@ export function ExploreView({
         )}
       </section>
 
-      {/* Search by Service, Neighborhood/Zone & Province Filter Bar */}
       <section className="border-y border-[#D5D9D3] py-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-4 relative">
@@ -223,18 +221,19 @@ export function ExploreView({
             </select>
           </div>
 
-          <div className="md:col-span-2">
-            <button
-              type="button"
-              onClick={() => onOpenNewRequest()}
-              className="w-full h-11 px-4 rounded-xl bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
-            >
-              Publicar Pedido
-            </button>
-          </div>
+          {userRole !== 'provider' && (
+            <div className="md:col-span-2">
+              <button
+                type="button"
+                onClick={() => onOpenNewRequest()}
+                className="h-11 px-5 bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-bold cursor-pointer"
+              >
+                Publicar Pedido
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Interactive Neighborhood / Zone Quick Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
           <span className="text-xs font-medium text-[#52635D] whitespace-nowrap shrink-0 mr-1">
             Zonas rápidas:
@@ -269,7 +268,6 @@ export function ExploreView({
           })}
         </div>
 
-        {/* Budget Range Filter (Min & Max MT Sliders + Presets) */}
         <div className="pt-3 border-t border-[#E1E7E4] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-5 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -351,7 +349,6 @@ export function ExploreView({
           </div>
         </div>
 
-        {/* Minimum Star Rating Filter */}
         <div className="pt-3 border-t border-[#E1E7E4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Star className="w-4 h-4 fill-[#F4811F] text-[#F4811F] shrink-0" aria-hidden="true" />
@@ -402,83 +399,60 @@ export function ExploreView({
         </div>
       </section>
 
-      {/* Compact Action Band */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1fr_auto] items-center gap-5 border-y border-[#D5D9D3] py-5">
-        <div>
-          <p className="section-kicker mb-2">{userRole === 'provider' ? 'Mais clientes encontram os seus serviços' : 'Não encontrou o profissional certo?'}</p>
-          <p className="font-display text-lg sm:text-xl font-bold text-[#162820]">
-            {userRole === 'provider' ? 'Publique o que faz e receba pedidos na sua zona.' : 'Publique o serviço e receba propostas na sua zona.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {userRole === 'provider' ? (
-            <>
-              <button type="button" onClick={onNavigateServices} className="h-11 px-5 bg-[#066E53] hover:bg-[#055741] text-white text-sm font-bold cursor-pointer">Publicar serviço</button>
-              <button type="button" onClick={onNavigateOpportunities} className="h-11 px-5 border border-[#D5D9D3] text-[#162820] text-sm font-bold hover:border-[#1F6652] cursor-pointer">Ver pedidos</button>
-            </>
-          ) : (
-            <button type="button" onClick={() => onOpenNewRequest()} className="h-11 px-5 bg-[#F4811F] hover:bg-[#DD6E0F] text-white text-sm font-bold cursor-pointer">
-              Publicar pedido
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* Categories Strip (matching Card_4ef9c085.png) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#10201B]">
-              Categorias de serviço
-            </h2>
-            <p className="text-sm text-[#52635D]">
-              Filtre profissionais verificados por especialidade técnica
-            </p>
-          </div>
-          {selectedCategory !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('all')}
-              className="text-xs font-semibold text-[#066E53] hover:underline whitespace-nowrap cursor-pointer"
-            >
-              Ver todas
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 border-l border-t border-[#D5D9D3]">
-          {SERVICE_CATEGORIES.map((cat) => {
-            const Icon = CATEGORY_ICONS[cat.id];
-            const isSelected = selectedCategory === cat.id;
-            return (
+      {userRole !== 'provider' && (
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#162820]">
+                Categorias de serviço
+              </h2>
+              <p className="text-sm text-[#52635D]">
+                Filtre profissionais verificados por especialidade técnica
+              </p>
+            </div>
+            {selectedCategory !== 'all' && (
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(isSelected ? 'all' : cat.id)}
-                className={`group flex items-center gap-3 text-left p-3.5 min-h-17 border-y border-r border-[#D5D9D3] transition-all duration-150 cursor-pointer first:border-l ${
-                  isSelected
-                    ? 'bg-[#162820] border-[#162820] text-white'
-                    : 'bg-white hover:bg-[#F6F5F1] text-[#162820]'
-                }`}
+                onClick={() => setSelectedCategory('all')}
+                className="text-xs font-semibold text-[#066E53] hover:underline whitespace-nowrap cursor-pointer"
               >
-                <div
-                  className={`w-9 h-9 flex items-center justify-center shrink-0 ${
-                    isSelected ? 'text-white' : 'text-[#1F6652]'
+                Ver todas
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 border-l border-t border-[#D5D9D3]">
+            {SERVICE_CATEGORIES.map((cat) => {
+              const Icon = CATEGORY_ICONS[cat.id];
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(isSelected ? 'all' : cat.id)}
+                  className={`group flex items-center gap-3 text-left p-3.5 min-h-17 border-y border-r border-[#D5D9D3] transition-all duration-150 cursor-pointer first:border-l ${
+                    isSelected
+                      ? 'bg-[#162820] border-[#162820] text-white'
+                      : 'bg-white hover:bg-[#F6F5F1] text-[#162820]'
                   }`}
                 >
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <span className="text-xs font-semibold leading-tight whitespace-nowrap truncate max-w-full">
-                  {cat.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  <div
+                    className={`w-9 h-9 flex items-center justify-center shrink-0 ${
+                      isSelected ? 'text-white' : 'text-[#1F6652]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-semibold leading-tight whitespace-nowrap truncate max-w-full">
+                    {cat.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-      {/* Verified Providers Grid (Card_4ef9c085.png cards adapted to clean responsive grid) */}
-      {userRole !== 'provider' && (
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -537,13 +511,14 @@ export function ExploreView({
                           {provider.specialty}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066E53] shrink-0">
-                        <BadgeCheck className="w-4 h-4 text-[#F4811F]" aria-hidden="true" />
-                        <span>Verificado</span>
-                      </span>
+                      {provider.biVerified && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066E53] shrink-0">
+                          <BadgeCheck className="w-4 h-4 text-[#F4811F]" aria-hidden="true" />
+                          <span>Verificado</span>
+                        </span>
+                      )}
                     </div>
 
-                    {/* Unboxed clean metadata with typographic separators */}
                     <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#52635D] tabular-nums">
                       <span className="inline-flex items-center gap-1 font-semibold text-[#10201B]">
                         <Star className="w-3.5 h-3.5 fill-[#F4811F] text-[#F4811F]" aria-hidden="true" />
@@ -570,7 +545,7 @@ export function ExploreView({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className={`grid gap-2.5 ${userRole === 'provider' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                       <button
                         type="button"
                         onClick={() => onSelectProvider(provider)}
@@ -578,17 +553,19 @@ export function ExploreView({
                       >
                         Ver Perfil
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onRequestQuoteForProvider(provider)}
-                        className={`h-11 px-3 rounded-xl text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                          useOrangeCta
-                            ? 'bg-[#F4811F] hover:bg-[#DD6E0F]'
-                            : 'bg-[#066E53] hover:bg-[#055741]'
-                        }`}
-                      >
-                        Pedir Orçamento
-                      </button>
+                      {userRole !== 'provider' && (
+                        <button
+                          type="button"
+                          onClick={() => onRequestQuoteForProvider(provider)}
+                          className={`h-11 px-3 rounded-xl text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                            useOrangeCta
+                              ? 'bg-[#F4811F] hover:bg-[#DD6E0F]'
+                              : 'bg-[#066E53] hover:bg-[#055741]'
+                          }`}
+                        >
+                          Pedir Orçamento
+                        </button>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -597,9 +574,7 @@ export function ExploreView({
           </div>
         )}
       </section>
-      )}
 
-      {/* Trust Band (replacing the long duplicated flow section) */}
       <section className="border-y border-[#D5D9D3] py-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D5D9D3]">
         {[
           ['Identidade verificada', 'Prestadores com validação registada'],
